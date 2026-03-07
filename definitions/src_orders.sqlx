@@ -5,12 +5,12 @@ config {
 }
 
 SELECT
-  SPLIT(order_id, ',')[SAFE_OFFSET(0)] AS order_id,
-  SPLIT(order_id, ',')[SAFE_OFFSET(1)] AS vehicle_id,
-  SAFE_CAST(SPLIT(order_id, ',')[SAFE_OFFSET(2)] AS DATE) AS order_date,
-  SAFE_CAST(SPLIT(order_id, ',')[SAFE_OFFSET(3)] AS FLOAT64) AS distance_km,
-  SAFE_CAST(SPLIT(order_id, ',')[SAFE_OFFSET(4)] AS FLOAT64) AS fuel_liters,
-  SAFE_CAST(SPLIT(order_id, ',')[SAFE_OFFSET(5)] AS FLOAT64) AS revenue_eur,
-  ARRAY_TO_STRING(ARRAY_SLICE(SPLIT(order_id, ','), 6, 100), ',') AS customer_note
+  string_field_0 AS order_id,
+  string_field_1 AS vehicle_id,
+  SAFE_CAST(string_field_2 AS DATE) AS order_date,
+  SAFE_CAST(string_field_3 AS FLOAT64) AS distance_km,
+  SAFE_CAST(string_field_4 AS FLOAT64) AS fuel_liters,
+  SAFE_CAST(string_field_5 AS FLOAT64) AS revenue_eur,
+  string_field_6 AS customer_note
 FROM `nextnovate-green-logistics.green_logistics_raw.raw_orders`
-WHERE order_id NOT LIKE 'order_id%'
+WHERE string_field_0 NOT LIKE 'order_id%'
