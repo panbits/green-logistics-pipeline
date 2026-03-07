@@ -1,0 +1,12 @@
+config {
+  type: "assertion",
+  description: "Ensures no records with 0 or negative distance exist in the staging layer."
+}
+
+-- This query looks for the 'bad' data. 
+-- If it returns even 1 row, the assertion fails.
+SELECT
+  order_id,
+  distance_km
+FROM ${ref("stg_orders")}
+WHERE distance_km <= 0

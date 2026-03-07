@@ -2,7 +2,7 @@ config {
   type: "table",
   name: "gold_overall_performance",
   schema: "green_logistics_gold",
-  description: "Master delivery performance mart combining operations, fleet, driver context, and AI sentiment."
+  description: "Master delivery performance table. Combines logistics, fleet, driver data, and advanced AI sentiment analysis."
 }
 
 SELECT
@@ -17,16 +17,14 @@ SELECT
   -- 2. Fleet Details (From Vehicles)
   v.vehicle_id,
   v.fuel_type,
-  v.vehicle_age_years, 
-  v.capacity_kg,   
+  v.vehicle_age_years,
+  v.capacity_kg,
   
-  -- 3. Sustainability & Ops Metrics
+  -- 3. Sustainability & Ops Metrics (From Staging)
   o.fuel_liters_cleaned,
   o.co2_emission_kg,
   o.is_fuel_anomaly,
-  SAFE_DIVIDE(o.fuel_liters_cleaned, o.distance_km) AS fuel_efficiency_l_per_km,
-
-  -- Advanced Anomaly Flag (Brought this back from your old code!)
+  -- Advanced Anomaly Flag
   CASE 
     WHEN o.is_fuel_anomaly THEN 'High Fuel Consumption (Imputed)'
     WHEN o.distance_km > 500 AND o.fuel_liters_cleaned < 10 THEN 'Improbable Distance'
@@ -39,9 +37,11 @@ SELECT
   d.experience_level,
 
   -- 5. AI Enrichment (From Int AI Table)
+  -- We use COALESCE to handle cases where there was no customer note to analyze
   COALESCE(ai.ai_sentiment_score, 0.0) AS ai_sentiment_score,
   COALESCE(ai.ai_is_sustainability_mention, FALSE) AS ai_is_sustainability_mention,
-  COALESCE(ai.ai_category, 'No Note') AS ai_feedback_category
+  -- Note: ai_categories is an ARRAY<STRING>
+  IFNULL(ai.ai_categories, ARRAY<STRING>['No Note']) AS ai_categories
 
 FROM ${ref("stg_orders")} o
 LEFT JOIN ${ref("stg_vehicles")} v ON o.vehicle_id = v.vehicle_id

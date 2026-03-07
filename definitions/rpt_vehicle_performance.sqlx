@@ -1,0 +1,48 @@
+config {
+  type: "view",
+  name: "rpt_vehicle_performance",
+  schema: "green_logistics_gold",
+  description: "Granular vehicle health view. Combines physical fuel anomalies with AI-detected condition complaints to prioritize maintenance."
+}
+
+SELECT
+  vehicle_id,
+  fuel_type,
+  vehicle_age_years,
+  capacity_kg,
+  COUNT(order_id) AS total_trips,
+  
+  -- 1. Physical Red Flags (Fuel)
+  COUNTIF(is_fuel_anomaly = TRUE) AS fuel_anomaly_count,
+  
+  -- 2. AI Red Flags (Condition)
+  -- Uses the ARRAY filtering logic to catch condition complaints
+  COUNTIF(
+    'Vehicle Condition' IN UNNEST(ai_categories) 
+    AND ai_sentiment_score < 0
+  ) AS vehicle_condition_complaints,
+
+  -- 3. AI Red Flags (Operational/Lateness)
+  -- This will catch V-008's "late delivery" issues
+  COUNTIF(
+    'Timeliness' IN UNNEST(ai_categories) 
+    AND ai_sentiment_score < 0
+  ) AS timeliness_complaints,
+
+  -- 4. Overall Sentiment
+  ROUND(AVG(ai_sentiment_score), 2) AS avg_vehicle_sentiment,
+
+  -- 5. Diagnostic Summary
+  -- This creates a readable "To-Do" list for the mechanic
+  ARRAY_TO_STRING(ARRAY(
+    SELECT DISTINCT val FROM UNNEST([
+      IF(COUNTIF(is_fuel_anomaly = TRUE) > 0, 'Check Fuel System', NULL),
+      IF(COUNTIF('Vehicle Condition' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) > 0, 'Inspect Cargo Area', NULL),
+      IF(COUNTIF('Timeliness' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) > 0, 'Review Driver Routing', NULL)
+    ]) AS val WHERE val IS NOT NULL
+  ), ' | ') AS maintenance_priority
+
+FROM ${ref("gold_overall_performance")}
+GROUP BY 1, 2, 3, 4
+-- Prioritize by complaints and sentiment to put V-003 and V-008 at the top
+ORDER BY vehicle_condition_complaints DESC, avg_vehicle_sentiment ASC

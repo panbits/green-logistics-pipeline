@@ -55,3 +55,4 @@ SELECT
   END AS co2_emission_kg
 
 FROM base_orders
+WHERE distance_km > 0
