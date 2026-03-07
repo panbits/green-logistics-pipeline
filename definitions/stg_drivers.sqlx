@@ -1,0 +1,13 @@
+config {
+  type: "table",
+  name: "stg_drivers",
+  schema: "green_logistics_staging"
+}
+
+SELECT
+  driver_id,
+  vehicle_id,
+  TRIM(driver_name) AS driver_name,
+  TRIM(region) AS region,
+  TRIM(experience_level) AS experience_level
+FROM `nextnovate-green-logistics.green_logistics_staging.src_drivers`

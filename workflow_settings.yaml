@@ -1,0 +1,4 @@
+defaultProject: nextnovate-green-logistics
+defaultDataset: green_logistics_staging
+defaultAssertionDataset: green_logistics_staging_assertions
+dataformCoreVersion: 3.0.42

@@ -1,0 +1,20 @@
+config {
+    type: "declaration",
+    database: "nextnovate-green-logistics",
+    dataset: "green_logistics_raw",
+    name: "raw_vehicles"
+}
+
+config {
+    type: "declaration",
+    database: "nextnovate-green-logistics",
+    dataset: "green_logistics_raw",
+    name: "raw_orders"
+}
+
+config {
+    type: "declaration",
+    database: "nextnovate-green-logistics",
+    dataset: "green_logistics_raw",
+    name: "raw_drivers"
+} 

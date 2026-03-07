@@ -1,0 +1,14 @@
+config {
+  type: "table",
+  name: "src_vehicles",
+  schema: "green_logistics_staging" 
+}
+
+SELECT
+  SPLIT(vehicle_id, ',')[SAFE_OFFSET(0)] AS vehicle_id,
+  SPLIT(vehicle_id, ',')[SAFE_OFFSET(1)] AS fuel_type,
+  SAFE_CAST(SPLIT(vehicle_id, ',')[SAFE_OFFSET(2)] AS INT64) AS capacity_kg,
+  SAFE_CAST(SPLIT(vehicle_id, ',')[SAFE_OFFSET(3)] AS INT64) AS year_model
+-- Using the full project.dataset.table path
+FROM `nextnovate-green-logistics.green_logistics_raw.raw_vehicles`
+WHERE vehicle_id NOT LIKE 'vehicle_id%'

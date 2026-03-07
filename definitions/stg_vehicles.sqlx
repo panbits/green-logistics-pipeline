@@ -1,0 +1,10 @@
+config {
+  type: "table",
+  name: "stg_vehicles",
+  schema: "green_logistics_staging"
+}
+
+SELECT
+  *,
+  (EXTRACT(YEAR FROM CURRENT_DATE()) - year_model) AS vehicle_age_years
+FROM `nextnovate-green-logistics.green_logistics_staging.src_vehicles`

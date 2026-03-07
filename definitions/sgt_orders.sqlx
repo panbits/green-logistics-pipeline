@@ -1,0 +1,54 @@
+config {
+  type: "table",
+  name: "stg_orders",
+  schema: "green_logistics_staging",
+  description: "Silver layer: Orders with fuel imputation, anomaly flagging, and CO2 metrics."
+}
+
+WITH base_data AS (
+  SELECT 
+    o.*,
+    v.fuel_type,
+    -- Step 1: Calculate raw efficiency to identify anomalies
+    SAFE_DIVIDE(o.fuel_liters, o.distance_km) AS raw_l_per_km
+  FROM `nextnovate-green-logistics.green_logistics_staging.src_orders` o
+  LEFT JOIN `nextnovate-green-logistics.green_logistics_staging.stg_vehicles` v USING(vehicle_id)
+),
+
+imputed_data AS (
+  SELECT
+    *,
+    -- Step 2: Anomaly Flagging (1.5 L/km is 3x normal rate as per walkthrough)
+    CASE 
+      WHEN fuel_type = 'Diesel' AND (raw_l_per_km > 1.0 OR fuel_liters = 0 OR fuel_liters IS NULL) THEN TRUE 
+      ELSE FALSE 
+    END AS is_fuel_anomaly,
+
+    -- Step 3: Fuel Imputation (Impute 0.12L/km if anomaly or missing, force 0 for Electric)
+    CASE 
+      WHEN fuel_type = 'Electric' THEN 0
+      WHEN fuel_type = 'Diesel' AND (raw_l_per_km > 1.0 OR fuel_liters = 0 OR fuel_liters IS NULL) THEN distance_km * 0.12
+      ELSE fuel_liters 
+    END AS fuel_liters_cleaned
+  FROM base_data
+)
+
+SELECT
+  order_id,
+  vehicle_id,
+  order_date,
+  distance_km,
+  revenue_eur,
+  -- Trim whitespace as recommended in 3.5 of your guide
+  TRIM(customer_note) AS customer_note,
+  fuel_type,
+  fuel_liters_cleaned,
+  is_fuel_anomaly,
+  -- Step 4: Sustainability Metric (2.68kg CO2 per Liter of Diesel)
+  CASE 
+    WHEN fuel_type = 'Diesel' THEN (fuel_liters_cleaned * 2.68)
+    ELSE 0 
+  END AS co2_kg_emitted,
+  -- Financial Metric for comparison
+  SAFE_DIVIDE(revenue_eur, distance_km) AS revenue_per_km
+FROM imputed_data
