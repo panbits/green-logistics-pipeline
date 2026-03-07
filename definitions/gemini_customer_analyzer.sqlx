@@ -8,4 +8,4 @@ config {
 
 CREATE OR REPLACE MODEL ${self()}
 REMOTE WITH CONNECTION `nextnovate-green-logistics.europe-west4.gemini_conn` 
-OPTIONS (ENDPOINT = 'gemini-2.5-flash');
+OPTIONS (ENDPOINT = 'gemini-3.0-flash');

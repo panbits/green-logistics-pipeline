@@ -2,72 +2,56 @@ config {
   type: "table",
   name: "stg_orders",
   schema: "green_logistics_staging",
-  description: "Silver layer: Orders with fuel imputation, anomaly flagging, and CO2 metrics."
+  description: "Cleaned orders with anomaly handling and core operational metrics."
 }
 
-WITH base_data AS (
+WITH base_orders AS (
   SELECT 
-    o.*,
-    v.fuel_type,
-    v.capacity_kg,
-    v.year_model,
-    d.driver_name,
-    d.region,
-    d.experience_level,
-    -- Step 1: Calculate raw efficiency to identify anomalies
-    SAFE_DIVIDE(o.fuel_liters, o.distance_km) AS raw_l_per_km
-  FROM ${ref("src_orders")} o
-  LEFT JOIN ${ref("src_vehicles")} v ON o.vehicle_id = v.vehicle_id
-  LEFT JOIN ${ref("src_drivers")} d ON o.vehicle_id = d.vehicle_id
-),
-
-imputed_data AS (
-  SELECT
-    *,
-    -- Step 2: Anomaly Flagging (Matches walkthrough: > 1.0 L/km or missing)
-    CASE 
-      WHEN fuel_type = 'Diesel' AND (raw_l_per_km > 1.0 OR fuel_liters = 0 OR fuel_liters IS NULL) THEN TRUE 
-      ELSE FALSE 
-    END AS is_fuel_anomaly,
-
-    -- Step 3: Fuel Imputation (Fixes the data: 0.12L/km for anomalies, 0 for Electric)
-    CASE 
-      WHEN fuel_type = 'Electric' THEN 0
-      WHEN fuel_type = 'Diesel' AND (raw_l_per_km > 1.0 OR fuel_liters = 0 OR fuel_liters IS NULL) THEN distance_km * 0.12
-      ELSE fuel_liters 
-    END AS fuel_liters_cleaned
-  FROM base_data
+    o.order_id,
+    o.vehicle_id,
+    o.order_date,
+    o.distance_km,
+    o.revenue_eur,
+    o.fuel_liters,
+    TRIM(o.customer_note, '" ') AS customer_note,
+    v.fuel_type
+  FROM `nextnovate-green-logistics.green_logistics_staging.scr_orders` o
+  LEFT JOIN ${ref("stg_vehicles")} v ON o.vehicle_id = v.vehicle_id
 )
 
 SELECT
   order_id,
   vehicle_id,
-  driver_name,
-  region,
-  experience_level,
   order_date,
   distance_km,
   revenue_eur,
+  customer_note,
   fuel_type,
-  capacity_kg,
-  year_model,
-  fuel_liters_cleaned,
-  is_fuel_anomaly,
-  
-  -- Step 4: Sustainability Metric (2.68kg CO2 per Liter of Diesel)
-  CASE 
-    WHEN fuel_type = 'Diesel' THEN (fuel_liters_cleaned * 2.68)
-    ELSE 0 
-  END AS co2_kg_emitted,
 
-  -- Financial Metric for comparison
+  -- Anomaly Handling & Imputation
+  CASE 
+    WHEN fuel_type = 'Electric' THEN 0
+    WHEN fuel_type = 'Diesel' AND (SAFE_DIVIDE(fuel_liters, distance_km) > 1.0 OR fuel_liters IS NULL) THEN distance_km * 0.12
+    ELSE fuel_liters 
+  END AS fuel_liters_cleaned,
+
+  -- Flagging for the Gold Layer
+  CASE 
+    WHEN fuel_type = 'Diesel' AND (SAFE_DIVIDE(fuel_liters, distance_km) > 1.0 OR fuel_liters IS NULL) THEN TRUE 
+    ELSE FALSE 
+  END AS is_fuel_anomaly,
+
+  -- Core Metrics
   SAFE_DIVIDE(revenue_eur, distance_km) AS revenue_per_km,
-
-  -- Advanced Anomaly Flag (Combines your logic with suspicious patterns)
+  
   CASE 
-    WHEN is_fuel_anomaly THEN 'High Fuel Consumption (Imputed)'
-    WHEN distance_km > 500 AND fuel_liters_cleaned < 10 THEN 'Improbable Distance'
-    ELSE 'Normal'
-  END AS anomaly_summary_flag
+    WHEN fuel_type = 'Diesel' THEN (
+      CASE 
+        WHEN (SAFE_DIVIDE(fuel_liters, distance_km) > 1.0 OR fuel_liters IS NULL) THEN (distance_km * 0.12) * 2.68
+        ELSE fuel_liters * 2.68 
+      END
+    )
+    ELSE 0 
+  END AS co2_emission_kg
 
-FROM imputed_data
+FROM base_orders

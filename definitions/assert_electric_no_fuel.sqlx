@@ -1,0 +1,8 @@
+config {
+  type: "assertion",
+  name: "assert_electric_no_fuel"
+}
+-- Fails if an electric vehicle somehow has fuel logged
+SELECT order_id
+FROM ${ref("stg_orders")}
+WHERE fuel_type = 'Electric' AND fuel_liters_cleaned > 0

@@ -1,0 +1,26 @@
+config {
+  type: "table",
+  name: "int_order_sentiment",
+  schema: "green_logistics_staging",
+  description: "Cost-optimized AI analysis using AI.GENERATE with a strict output schema."
+}
+
+WITH ai_analysis AS (
+  SELECT
+    order_id,
+    -- We make ONE call to Gemini, but ask for THREE outputs natively!
+    AI.GENERATE(
+      CONCAT('Analyze this logistics customer feedback: "', customer_note, '"'),
+      output_schema => 'sentiment_score FLOAT64, is_sustainability_mention BOOL, category STRING',
+      connection_id => 'nextnovate-green-logistics.europe-west4.gemini_conn'
+    ) AS ai_result
+  FROM ${ref("stg_orders")}
+  WHERE customer_note IS NOT NULL AND customer_note != ''
+)
+
+SELECT
+  order_id,
+  ai_result.sentiment_score AS ai_sentiment_score,
+  ai_result.is_sustainability_mention AS ai_is_sustainability_mention,
+  ai_result.category AS ai_category
+FROM ai_analysis
