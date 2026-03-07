@@ -5,12 +5,13 @@ config {
 }
 
 SELECT
-  string_field_0 AS order_id,
-  string_field_1 AS vehicle_id,
-  SAFE_CAST(string_field_2 AS DATE) AS order_date,
-  SAFE_CAST(string_field_3 AS FLOAT64) AS distance_km,
-  SAFE_CAST(string_field_4 AS FLOAT64) AS fuel_liters,
-  SAFE_CAST(string_field_5 AS FLOAT64) AS revenue_eur,
-  string_field_6 AS customer_note
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(0)] AS order_id,
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(1)] AS vehicle_id,
+  SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(2)] AS DATE) AS order_date,
+  SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(3)] AS FLOAT64) AS distance_km,
+  SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(4)] AS FLOAT64) AS fuel_liters,
+  SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(5)] AS FLOAT64) AS revenue_eur,
+  -- For the note, we take everything from position 6 onwards in case there are commas in the text
+  ARRAY_TO_STRING(ARRAY_SLICE(SPLIT(string_field_0, ','), 6, 10), ',') AS customer_note
 FROM `nextnovate-green-logistics.green_logistics_raw.raw_orders`
 WHERE string_field_0 NOT LIKE 'order_id%'
