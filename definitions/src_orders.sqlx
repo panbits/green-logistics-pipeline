@@ -1,7 +1,8 @@
 config {
   type: "table",
   name: "src_orders",
-  schema: "green_logistics_staging"
+  schema: "green_logistics_staging",
+  description: "Cleaned raw orders with split columns and trimmed notes."
 }
 
 SELECT
@@ -11,7 +12,8 @@ SELECT
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(3)] AS FLOAT64) AS distance_km,
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(4)] AS FLOAT64) AS fuel_liters,
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(5)] AS FLOAT64) AS revenue_eur,
-  -- For the note, we take everything from position 6 onwards in case there are commas in the text
-  ARRAY_TO_STRING(ARRAY_SLICE(SPLIT(string_field_0, ','), 6, 10), ',') AS customer_note
-FROM `nextnovate-green-logistics.green_logistics_raw.raw_orders`
-WHERE string_field_0 NOT LIKE 'order_id%'
+  TRIM(ARRAY_TO_STRING(ARRAY_SLICE(SPLIT(string_field_0, ','), 6, 20), ','), '" ') AS customer_note
+FROM 
+  `nextnovate-green-logistics.green_logistics_raw.raw_orders`
+WHERE 
+  string_field_0 NOT LIKE 'order_id%'
