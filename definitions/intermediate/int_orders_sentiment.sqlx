@@ -3,27 +3,27 @@ config {
   name: "int_orders_sentiment",
   schema: "green_logistics_staging",
   description: "Advanced AI enrichment handling indirect sustainability mentions and multi-topic notes."
+
 }
 
 WITH ai_analysis AS (
   SELECT
     order_id,
     AI.GENERATE(
-      content => CONCAT(
+      CONCAT(
         'Task: Analyze this logistics customer feedback: "', customer_note, '". ',
-        'Return JSON with: ',
-        '1. sentiment_score (FLOAT64: -1.0 to 1.0). ',
-        '2. is_sustainability_mention (BOOL: TRUE if environment/green/quiet/electric/no fumes is mentioned directly or indirectly). ',
-        '3. categories (ARRAY<STRING>: Use "Vehicle Condition", "Driver Professionalism", "Timeliness", or "Other").'
+        '1. Sentiment: Score -1.0 to 1.0. ',
+        '2. Sustainability: Set to TRUE if they mention the environment directly OR indirectly ',
+        '(e.g., "quiet delivery," "no fumes," "electric van," "green company," "clean energy"). ',
+        '3. Categories: Identify ALL applicable categories from this list: ',
+        '["Vehicle Condition", "Driver Professionalism", "Timeliness"]. ',
+        'If a note covers multiple topics, include all that apply. If none apply, use ["Other"].'
       ),
       output_schema => 'sentiment_score FLOAT64, is_sustainability_mention BOOL, categories ARRAY<STRING>',
-      connection_id => 'europe-west4.gemini_conn' 
+      connection_id => 'nextnovate-green-logistics.europe-west4.gemini_conn'
     ) AS ai_result
   FROM ${ref("int_orders_enriched")}
-  -- Efficiency Guard: Only send notes that have actual text
-  WHERE customer_note IS NOT NULL 
-    AND TRIM(customer_note) != '' 
-    AND LENGTH(customer_note) > 3
+  WHERE customer_note IS NOT NULL AND customer_note != ''
 )
 
 SELECT
