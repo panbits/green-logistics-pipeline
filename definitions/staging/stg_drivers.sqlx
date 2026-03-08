@@ -10,4 +10,4 @@ SELECT
   TRIM(driver_name) AS driver_name,
   TRIM(region) AS region,
   TRIM(experience_level) AS experience_level
-FROM `nextnovate-green-logistics.green_logistics_staging.src_drivers`
+FROM ${ref("src_vehicles")}

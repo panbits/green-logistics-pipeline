@@ -13,7 +13,5 @@ SELECT
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(4)] AS FLOAT64) AS fuel_liters,
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(5)] AS FLOAT64) AS revenue_eur,
   TRIM(ARRAY_TO_STRING(ARRAY_SLICE(SPLIT(string_field_0, ','), 6, 20), ','), '" ') AS customer_note
-FROM 
-  `nextnovate-green-logistics.green_logistics_raw.raw_orders`
-WHERE 
-  string_field_0 NOT LIKE 'order_id%'
+FROM ${ref('raw_orders')}
+WHERE string_field_0 NOT LIKE "order_id%"

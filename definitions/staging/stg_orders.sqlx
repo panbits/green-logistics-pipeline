@@ -15,7 +15,7 @@ WITH base_orders AS (
     o.fuel_liters,
     TRIM(o.customer_note, '" ') AS customer_note,
     v.fuel_type
-  FROM `nextnovate-green-logistics.green_logistics_staging.src_orders` o
+  FROM ${ref("src_orders")} o
   LEFT JOIN ${ref("stg_vehicles")} v ON o.vehicle_id = v.vehicle_id
 )
 

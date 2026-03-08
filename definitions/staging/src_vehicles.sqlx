@@ -9,5 +9,5 @@ SELECT
   SPLIT(string_field_0, ',')[SAFE_OFFSET(1)] AS fuel_type,
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(2)] AS INT64) AS capacity_kg,
   SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(3)] AS INT64) AS year_model
-FROM `nextnovate-green-logistics.green_logistics_raw.raw_vehicles`
+FROM ${ref("raw_vehicles")}
 WHERE string_field_0 NOT LIKE 'vehicle_id%'

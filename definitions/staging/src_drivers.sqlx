@@ -10,5 +10,5 @@ SELECT
   SPLIT(string_field_0, ',')[SAFE_OFFSET(2)] AS driver_name,
   SPLIT(string_field_0, ',')[SAFE_OFFSET(3)] AS region,
   SPLIT(string_field_0, ',')[SAFE_OFFSET(4)] AS experience_level
-FROM `nextnovate-green-logistics.green_logistics_raw.raw_drivers`
+FROM ${ref("raw_drivers")}
 WHERE string_field_0 NOT LIKE 'driver_id%'
