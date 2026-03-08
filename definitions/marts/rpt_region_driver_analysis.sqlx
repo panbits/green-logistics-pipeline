@@ -2,7 +2,7 @@ config {
   type: "view",
   name: "rpt_region_driver_analysis",
   schema: "green_logistics_gold",
-  description: "Operational breakdown by region and driver experience. Identifies correlations between driver seniority and AI customer satisfaction."
+  description: "Operational breakdown by region and driver experience."
 }
 
 SELECT
@@ -15,17 +15,18 @@ SELECT
   -- 1. Financial Performance
   ROUND(AVG(revenue_per_km), 2) AS avg_revenue_per_km,
 
-  -- 2. AI Sentiment by Group
-  ROUND(AVG(ai_sentiment_score), 2) AS avg_group_sentiment,
+  -- 2. AI Sentiment (Improved: Ignores the 0.0 'No Note' defaults)
+  ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) AS avg_group_sentiment,
   
-  -- 3. Topic Distribution
-  -- This identifies IF a specific region is plagued by a specific problem
+  -- 3. Topic Distribution: Checking specific complaints in the AI Array
   COUNTIF('Timeliness' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) AS timeliness_complaints,
   COUNTIF('Driver Professionalism' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) AS professionalism_complaints,
 
-  -- 4. Top Performer in this segment
-  APPROX_TOP_COUNT(driver_name, 1)[OFFSET(0)].value AS lead_driver_in_segment
+  -- 4. Representative Driver (Use ANY_VALUE for grouped results)
+  ANY_VALUE(driver_name) AS example_driver_in_segment
 
 FROM ${ref("gold_overall_performance")}
+-- Filter out NULL regions to keep the dashboard clean
+WHERE region IS NOT NULL
 GROUP BY 1, 2, 3
 ORDER BY avg_group_sentiment ASC, timeliness_complaints DESC

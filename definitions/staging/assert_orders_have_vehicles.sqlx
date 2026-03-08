@@ -1,0 +1,8 @@
+config { 
+    type: "assertion", 
+    name: "assert_orders_have_vehicles" 
+}
+
+SELECT order_id
+FROM ${ref("stg_orders")}
+WHERE vehicle_id NOT IN (SELECT vehicle_id FROM ${ref("stg_vehicles")})

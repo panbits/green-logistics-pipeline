@@ -1,0 +1,8 @@
+config { 
+  type: "assertion", 
+  name: "assert_ai_sentiment_range" 
+}
+
+SELECT order_id, ai_sentiment_score
+FROM ${ref("int_orders_sentiment")}
+WHERE ai_sentiment_score > 1.0 OR ai_sentiment_score < -1.0

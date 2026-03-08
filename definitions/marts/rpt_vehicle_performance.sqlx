@@ -2,7 +2,7 @@ config {
   type: "view",
   name: "rpt_vehicle_performance",
   schema: "green_logistics_gold",
-  description: "Granular vehicle health view. Combines physical fuel anomalies with AI-detected condition complaints using ARRAY logic."
+  description: "Granular vehicle health view combining physical fuel data and AI condition feedback."
 }
 
 SELECT
@@ -15,29 +15,24 @@ SELECT
   -- 1. Physical Red Flags (Fuel)
   COUNTIF(is_fuel_anomaly = TRUE) AS fuel_anomaly_count,
   
-  -- 2. AI Red Flags (Condition) - FIXED LOGIC
-  -- We use a subquery with EXISTS to check the array safely
-  COUNTIF(
-    EXISTS(SELECT 1 FROM UNNEST(ai_categories) AS cat WHERE cat = 'Vehicle Condition')
-    AND ai_sentiment_score < 0
-  ) AS vehicle_condition_complaints,
+  -- 2. AI Red Flags (Condition)
+  -- Simplified 'IN UNNEST' syntax is standard for BigQuery arrays
+  COUNTIF('Vehicle Condition' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) AS vehicle_condition_complaints,
 
-  -- 3. AI Red Flags (Operational/Lateness) - FIXED LOGIC
-  COUNTIF(
-    EXISTS(SELECT 1 FROM UNNEST(ai_categories) AS cat WHERE cat = 'Timeliness')
-    AND ai_sentiment_score < 0
-  ) AS timeliness_complaints,
+  -- 3. AI Red Flags (Operational/Lateness)
+  COUNTIF('Timeliness' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) AS timeliness_complaints,
 
-  -- 4. Overall Sentiment
-  ROUND(AVG(ai_sentiment_score), 2) AS avg_vehicle_sentiment,
+  -- 4. Overall Sentiment (Ignoring the 0.0 defaults)
+  ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) AS avg_vehicle_sentiment,
 
-  -- 5. Diagnostic Summary
+  -- 5. Diagnostic Summary (Aggregate logic)
   CASE 
-    WHEN COUNTIF(is_fuel_anomaly = TRUE) > 0 THEN 'Check Fuel System'
-    WHEN COUNTIF(EXISTS(SELECT 1 FROM UNNEST(ai_categories) AS cat WHERE cat = 'Vehicle Condition') AND ai_sentiment_score < 0) > 0 THEN 'Inspect Cargo Area'
+    WHEN COUNTIF(is_fuel_anomaly = TRUE) > 2 THEN 'CRITICAL: Check Fuel System'
+    WHEN COUNTIF('Vehicle Condition' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) > 0 THEN 'Inspect Cargo/Vehicle Body'
+    WHEN ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) < -0.5 THEN 'Review Driver/Route'
     ELSE 'Healthy'
   END AS maintenance_priority
 
 FROM ${ref("gold_overall_performance")}
 GROUP BY 1, 2, 3, 4
-ORDER BY vehicle_condition_complaints DESC, avg_vehicle_sentiment ASC
+ORDER BY vehicle_condition_complaints DESC, fuel_anomaly_count DESC

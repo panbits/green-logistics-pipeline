@@ -27,7 +27,7 @@ SELECT
   -- Advanced Anomaly Flag
   CASE 
     WHEN o.is_fuel_anomaly THEN 'High Fuel Consumption (Imputed)'
-    WHEN o.distance_km > 500 AND o.fuel_liters_cleaned < 10 THEN 'Improbable Distance'
+    WHEN o.distance_km > 500 AND o.fuel_liters_cleaned < 10 AND v.fuel_type = 'Diesel' THEN 'Improbable Distance/Fuel'
     ELSE 'Normal'
   END AS anomaly_summary_flag,
 
@@ -43,7 +43,7 @@ SELECT
   -- Note: ai_categories is an ARRAY<STRING>
   IFNULL(ai.ai_categories, ARRAY<STRING>['No Note']) AS ai_categories
 
-FROM ${ref("stg_orders")} o
+FROM ${ref("int_orders_enriched")} o
 LEFT JOIN ${ref("stg_vehicles")} v ON o.vehicle_id = v.vehicle_id
 LEFT JOIN ${ref("stg_drivers")} d ON o.vehicle_id = d.vehicle_id
-LEFT JOIN ${ref("int_order_sentiment")} ai ON o.order_id = ai.order_id
+LEFT JOIN ${ref("int_orders_sentiment")} ai ON o.order_id = ai.order_id

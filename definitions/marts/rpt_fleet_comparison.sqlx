@@ -19,7 +19,7 @@ SELECT
   ROUND(SUM(co2_emission_kg), 2) AS total_co2_saved_kg, -- In Gold, Electric is 0, so this shows the gap.
 
   -- 4. Customer Sentiment (The AI Value-Add)
-  ROUND(AVG(ai_sentiment_score), 2) AS avg_customer_sentiment,
+  ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) AS avg_customer_sentiment,
   
   -- 5. Brand Perception (Semantic AI)
   -- This proves if customers actually NOTICED the green transition (even indirectly)

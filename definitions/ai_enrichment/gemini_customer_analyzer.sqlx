@@ -3,7 +3,7 @@ config {
   hasOutput: true,
   name: "gemini_customer_analyzer",
   schema: "green_logistics_staging",
-  description: "Creates the Vertex AI remote model to allow BigQuery to talk to Gemini 2.5 Flash."
+  description: "Creates the Vertex AI remote model to allow BigQuery to talk to Gemini 3 Flash preview."
 }
 
 CREATE OR REPLACE MODEL ${self()}
