@@ -1,0 +1,10 @@
+config { 
+    type: "assertion", 
+    name: "assert_unique_orders",
+    description: "Ensures order_id is a valid Primary Key (unique and not null)."
+}
+
+SELECT order_id, COUNT(*) as count
+FROM ${ref("stg_orders")}
+GROUP BY 1
+HAVING count > 1

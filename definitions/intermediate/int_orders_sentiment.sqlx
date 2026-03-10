@@ -1,0 +1,36 @@
+config {
+  type: "table",
+  name: "int_orders_sentiment",
+  schema: "green_logistics_staging",
+  description: "Advanced AI enrichment handling indirect sustainability mentions and multi-topic notes."
+
+}
+
+WITH ai_analysis AS (
+  SELECT
+    order_id,
+    -- Pass the prompt to Vertex AI and define the expected structured output
+    AI.GENERATE(
+      CONCAT(
+        'Task: Analyze this logistics customer feedback: "', customer_note, '". ',
+        '1. Sentiment: Score -1.0 to 1.0. ',
+        '2. Sustainability: Set to TRUE if they mention the environment directly OR indirectly ',
+        '(e.g., "quiet delivery," "no fumes," "electric van," "green company," "clean energy"). ',
+        '3. Categories: Identify ALL applicable categories from this list: ',
+        '["Vehicle Condition", "Driver Professionalism", "Timeliness"]. ',
+        'If a note covers multiple topics, include all that apply. If none apply, use ["Other"].'
+      ),
+      output_schema => 'sentiment_score FLOAT64, is_sustainability_mention BOOL, categories ARRAY<STRING>',
+      connection_id => 'nextnovate-green-logistics.europe-west4.gemini_conn'
+    ) AS ai_result
+  FROM ${ref("int_orders_enriched")}
+  WHERE customer_note IS NOT NULL AND customer_note != ''
+)
+
+SELECT
+  order_id,
+  -- Defensive SQL: Ensure no nulls propagate to the BI layer from AI hallucinations
+  COALESCE(ai_result.sentiment_score, 0.0) AS ai_sentiment_score,
+  COALESCE(ai_result.is_sustainability_mention, FALSE) AS ai_is_sustainability_mention,
+  IFNULL(ai_result.categories, ARRAY['Other']) AS ai_categories
+FROM ai_analysis

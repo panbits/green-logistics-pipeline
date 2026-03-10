@@ -1,0 +1,15 @@
+config {
+  type: "table",
+  name: "src_drivers",
+  schema: "green_logistics_staging",
+  description: "Extracted driver metadata from raw CSV string."
+}
+
+SELECT
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(0)] AS driver_id,
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(1)] AS vehicle_id,
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(2)] AS driver_name,
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(3)] AS region,
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(4)] AS experience_level
+FROM ${ref("raw_drivers")}
+WHERE string_field_0 NOT LIKE 'driver_id%'

@@ -1,0 +1,38 @@
+config {
+  type: "view",
+  name: "rpt_vehicle_performance",
+  schema: "green_logistics_gold",
+  description: "Granular vehicle health view combining physical fuel data and AI condition feedback."
+}
+
+SELECT
+  vehicle_id,
+  fuel_type,
+  vehicle_age_years,
+  capacity_kg,
+  COUNT(order_id) AS total_trips,
+  
+  -- 1. Physical Red Flags (Fuel)
+  COUNTIF(is_fuel_anomaly = TRUE) AS fuel_anomaly_count,
+  
+  -- 2. AI Red Flags (Condition)
+  -- Simplified 'IN UNNEST' syntax is standard for BigQuery arrays
+  COUNTIF('Vehicle Condition' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) AS vehicle_condition_complaints,
+
+  -- 3. AI Red Flags (Operational/Lateness)
+  COUNTIF('Timeliness' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) AS timeliness_complaints,
+
+  -- 4. Overall Sentiment (Ignoring the 0.0 defaults)
+  ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) AS avg_vehicle_sentiment,
+
+  -- 5. Diagnostic Summary (Aggregate logic)
+  CASE 
+    WHEN COUNTIF(is_fuel_anomaly = TRUE) > 2 THEN 'CRITICAL: Check Fuel System'
+    WHEN COUNTIF('Vehicle Condition' IN UNNEST(ai_categories) AND ai_sentiment_score < 0) > 0 THEN 'Inspect Cargo/Vehicle Body'
+    WHEN ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) < -0.5 THEN 'Review Driver/Route'
+    ELSE 'Healthy'
+  END AS maintenance_priority
+
+FROM ${ref("gold_overall_performance")}
+GROUP BY 1, 2, 3, 4
+ORDER BY vehicle_condition_complaints DESC, fuel_anomaly_count DESC

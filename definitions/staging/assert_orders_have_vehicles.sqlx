@@ -1,0 +1,9 @@
+config { 
+    type: "assertion", 
+    name: "assert_orders_have_vehicles",
+    description: "Referential integrity: Ensures all orders map to a known vehicle in the staging table."
+}
+
+SELECT order_id, vehicle_id
+FROM ${ref("stg_orders")}
+WHERE vehicle_id NOT IN (SELECT vehicle_id FROM ${ref("stg_vehicles")})

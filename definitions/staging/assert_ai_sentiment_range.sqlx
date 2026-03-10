@@ -1,0 +1,9 @@
+config { 
+  type: "assertion", 
+  name: "assert_ai_sentiment_range",
+  description: "AI Validation: Ensures Vertex AI sentiment scores fall within the strict [-1.0, 1.0] boundary."
+}
+
+SELECT order_id, ai_sentiment_score
+FROM ${ref("int_orders_sentiment")}
+WHERE ai_sentiment_score > 1.0 OR ai_sentiment_score < -1.0

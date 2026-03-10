@@ -1,0 +1,26 @@
+config {
+  type: "view",
+  name: "rpt_data_health_summary",
+  schema: "green_logistics_gold",
+  description: "High-level summary of data quality and enrichment impact for business stakeholders."
+}
+
+SELECT
+  -- 1. General Volume
+  COUNT(*) AS total_orders_processed,
+  
+  -- 2. Data Integrity Summary
+  ROUND(100 * SAFE_DIVIDE(COUNTIF(is_fuel_anomaly = FALSE), COUNT(*)), 1) AS data_accuracy_score_pct,
+  
+  -- 3. Enrichment Impact
+  COUNTIF(is_fuel_anomaly = TRUE) AS total_imputed_records,
+  ROUND(SUM(co2_emission_kg), 0) AS total_co2_tracked_kg,
+  
+  -- 4. AI Insights Coverage
+  -- How many orders actually had customer notes that we could analyze?
+  ROUND(100 * SAFE_DIVIDE(COUNTIF(customer_note IS NOT NULL AND customer_note != ''), COUNT(*)), 1) AS feedback_coverage_pct,
+  
+  -- 5. Geographical Footprint
+  COUNT(DISTINCT region) AS active_regions_monitored
+
+FROM ${ref("gold_overall_performance")}

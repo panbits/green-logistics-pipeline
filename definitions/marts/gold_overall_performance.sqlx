@@ -1,0 +1,50 @@
+config {
+  type: "table",
+  name: "gold_overall_performance",
+  schema: "green_logistics_gold",
+  description: "Master delivery performance table. Combines logistics, fleet, driver data, and advanced AI sentiment analysis."
+}
+
+SELECT
+  -- 1. Order Details
+  o.order_id,
+  o.order_date,
+  o.distance_km,
+  o.revenue_eur,
+  o.revenue_per_km,
+  o.customer_note,
+
+  -- 2. Fleet Details
+  v.vehicle_id,
+  v.fuel_type,
+  v.vehicle_age_years,
+  v.capacity_kg,
+  
+  -- 3. Sustainability & Ops Metrics
+  o.fuel_liters_cleaned,
+  o.co2_emission_kg,
+  o.is_fuel_anomaly,
+
+  -- Advanced Anomaly Flag
+  CASE 
+    WHEN o.is_fuel_anomaly THEN 'High Fuel Consumption (Imputed)'
+    WHEN o.distance_km > 500 AND o.fuel_liters_cleaned < 10 AND v.fuel_type = 'Diesel' THEN 'Improbable Distance/Fuel'
+    ELSE 'Normal'
+  END AS anomaly_summary_flag,
+
+  -- 4. Driver Details
+  d.driver_name,
+  d.region,
+  d.experience_level,
+
+  -- 5. AI Enrichment
+  -- We use COALESCE to handle cases where there was no customer note to analyze
+  COALESCE(ai.ai_sentiment_score, 0.0) AS ai_sentiment_score,
+  COALESCE(ai.ai_is_sustainability_mention, FALSE) AS ai_is_sustainability_mention,
+  -- Note: ai_categories is an ARRAY<STRING>
+  IFNULL(ai.ai_categories, ARRAY<STRING>['No Note']) AS ai_categories
+
+FROM ${ref("int_orders_enriched")} o
+LEFT JOIN ${ref("stg_vehicles")} v ON o.vehicle_id = v.vehicle_id
+LEFT JOIN ${ref("stg_drivers")} d ON o.vehicle_id = d.vehicle_id
+LEFT JOIN ${ref("int_orders_sentiment")} ai ON o.order_id = ai.order_id

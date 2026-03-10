@@ -1,0 +1,73 @@
+config {
+  type: "table",
+  name: "stg_data_quality_audit",
+  schema: "green_logistics_staging",
+  description: "Comprehensive multi-table health check covering all critical data dimensions."
+}
+
+WITH audit_metrics AS (
+  -- 1. ORDERS: Distance, Revenue, and Date Integrity
+  SELECT 
+    'stg_orders' AS table_name,
+    COUNT(*) AS total_rows,
+    COUNTIF(order_id IS NULL) AS missing_pks,
+    COUNTIF(distance_km <= 0 OR distance_km IS NULL) AS invalid_metrics,
+    -- Check for missing revenue or impossible dates
+    SAFE_DIVIDE(
+        COUNTIF(revenue_eur IS NULL OR revenue_eur = 0 OR order_date IS NULL), 
+        COUNT(*)
+    ) AS failure_rate,
+    'Distance, Revenue, Dates' AS columns_checked
+  FROM ${ref("stg_orders")}
+
+  UNION ALL
+
+  -- 2. VEHICLES: Fuel Type, Capacity, and Model Year
+  SELECT 
+    'stg_vehicles' AS table_name,
+    COUNT(*) AS total_rows,
+    COUNTIF(vehicle_id IS NULL) AS missing_pks,
+    -- Check for zero capacity or impossible years (e.g., year in the future)
+    COUNTIF(capacity_kg <= 0 OR year_model > EXTRACT(YEAR FROM CURRENT_DATE())) AS invalid_metrics,
+    -- Check for missing fuel type (crucial for CO2 logic)
+    SAFE_DIVIDE(COUNTIF(fuel_type IS NULL), COUNT(*)) AS failure_rate,
+    'Fuel Type, Capacity, Year' AS columns_checked
+  FROM ${ref("stg_vehicles")}
+
+  UNION ALL
+
+  -- 3. DRIVERS: Region, Name, and Experience Level
+  SELECT 
+    'stg_drivers' AS table_name,
+    COUNT(*) AS total_rows,
+    COUNTIF(driver_id IS NULL) AS missing_pks,
+    -- Check for missing regions or names (breaks reporting slices)
+    COUNTIF(region IS NULL OR driver_name IS NULL) AS invalid_metrics,
+    -- Check for missing experience level
+    SAFE_DIVIDE(COUNTIF(experience_level IS NULL), COUNT(*)) AS failure_rate,
+    'Region, Name, Experience' AS columns_checked
+  FROM ${ref("stg_drivers")}
+
+  UNION ALL
+
+  SELECT 
+    'driver_vehicle_relationship' AS table_name,
+    COUNT(*) AS total_rows,
+    -- Check: How many vehicles have multiple drivers assigned?
+    (SELECT COUNT(*) FROM (SELECT vehicle_id FROM ${ref("stg_drivers")} GROUP BY 1 HAVING COUNT(*) > 1)) AS missing_pks,
+    0 AS invalid_metrics,
+    0 AS failure_rate,
+    '1-to-1 Vehicle/Driver Mapping' AS check_type
+  FROM ${ref("stg_drivers")}
+)
+
+SELECT
+  *,
+  CASE 
+    WHEN missing_pks > 0 THEN 'CRITICAL: DUPLICATE OR NULL KEYS'
+    WHEN failure_rate > 0.05 THEN 'CRITICAL: HIGH NULL RATE'
+    WHEN invalid_metrics > 0 THEN 'WARNING: LOGICAL ANOMALIES'
+    ELSE 'HEALTHY'
+  END AS health_status,
+  CURRENT_TIMESTAMP() AS last_audit_run
+FROM audit_metrics

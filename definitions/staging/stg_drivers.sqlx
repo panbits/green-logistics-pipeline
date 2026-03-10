@@ -1,0 +1,14 @@
+config {
+  type: "table",
+  name: "stg_drivers",
+  schema: "green_logistics_staging",
+  description: "Cleaned drivers table. Trims whitespace from string dimensions."
+}
+
+SELECT
+  driver_id,
+  vehicle_id,
+  TRIM(driver_name) AS driver_name,
+  TRIM(region) AS region,
+  TRIM(experience_level) AS experience_level
+FROM ${ref("src_drivers")}

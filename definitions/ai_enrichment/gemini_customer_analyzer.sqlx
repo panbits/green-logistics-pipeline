@@ -1,0 +1,11 @@
+config {
+  type: "operations",
+  hasOutput: true,
+  name: "gemini_customer_analyzer",
+  schema: "green_logistics_staging",
+  description: "Creates the Vertex AI remote model to allow BigQuery to talk to Gemini 3 Flash preview."
+}
+
+CREATE OR REPLACE MODEL ${self()}
+REMOTE WITH CONNECTION `nextnovate-green-logistics.europe-west4.gemini_conn` 
+OPTIONS (ENDPOINT = 'https://aiplatform.googleapis.com/v1/projects/nextnovate-green-logistics/locations/global/publishers/google/models/gemini-3-flash-preview');

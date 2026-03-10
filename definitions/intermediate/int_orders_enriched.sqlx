@@ -1,0 +1,43 @@
+config {
+  type: "table",
+  name: "int_orders_enriched",
+  schema: "green_logistics_staging",
+  description: "Joins orders with vehicle specs and applies CO2/Fuel imputation logic."
+}
+
+WITH joined_data AS (
+  SELECT 
+    o.*,
+    v.fuel_type
+  FROM ${ref("stg_orders")} o
+  LEFT JOIN ${ref("stg_vehicles")} v ON o.vehicle_id = v.vehicle_id
+)
+
+SELECT
+  *,
+  -- Impute missing or highly anomalous fuel data using standard consumption rate (12L/100km)
+  CASE 
+    WHEN fuel_type = 'Electric' THEN 0
+    WHEN fuel_type = 'Diesel' AND (SAFE_DIVIDE(fuel_liters, distance_km) > 1.0 OR fuel_liters IS NULL) THEN distance_km * 0.12
+    ELSE fuel_liters 
+  END AS fuel_liters_cleaned,
+
+  -- Flag anomalies for dashboard visibility
+  CASE 
+    WHEN fuel_type = 'Diesel' AND (SAFE_DIVIDE(fuel_liters, distance_km) > 1.0 OR fuel_liters IS NULL) THEN TRUE 
+    ELSE FALSE 
+  END AS is_fuel_anomaly,
+
+  -- Core KPI: Revenue Efficiency
+  SAFE_DIVIDE(revenue_eur, distance_km) AS revenue_per_km,
+  
+  -- Core KPI: Carbon Tracking (2.68 kg CO2 per liter of diesel)
+  CASE 
+    WHEN fuel_type = 'Diesel' THEN 
+      (CASE 
+        WHEN (SAFE_DIVIDE(fuel_liters, distance_km) > 1.0 OR fuel_liters IS NULL) THEN (distance_km * 0.12)
+        ELSE fuel_liters 
+      END) * 2.68
+    ELSE 0 
+  END AS co2_emission_kg
+FROM joined_data

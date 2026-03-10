@@ -1,0 +1,14 @@
+config {
+  type: "table",
+  name: "src_vehicles",
+  schema: "green_logistics_staging",
+  description: "Extracted vehicle specs from raw CSV string."
+}
+
+SELECT
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(0)] AS vehicle_id,
+  SPLIT(string_field_0, ',')[SAFE_OFFSET(1)] AS fuel_type,
+  SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(2)] AS INT64) AS capacity_kg,
+  SAFE_CAST(SPLIT(string_field_0, ',')[SAFE_OFFSET(3)] AS INT64) AS year_model
+FROM ${ref("raw_vehicles")}
+WHERE string_field_0 NOT LIKE 'vehicle_id%'
