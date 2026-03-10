@@ -1,6 +1,7 @@
 config { 
   type: "assertion", 
-  name: "assert_ai_sentiment_range" 
+  name: "assert_ai_sentiment_range",
+  description: "AI Validation: Ensures Vertex AI sentiment scores fall within the strict [-1.0, 1.0] boundary."
 }
 
 SELECT order_id, ai_sentiment_score

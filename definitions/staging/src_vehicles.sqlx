@@ -1,7 +1,8 @@
 config {
   type: "table",
   name: "src_vehicles",
-  schema: "green_logistics_staging"
+  schema: "green_logistics_staging",
+  description: "Extracted vehicle specs from raw CSV string."
 }
 
 SELECT

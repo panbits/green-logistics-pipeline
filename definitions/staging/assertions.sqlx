@@ -1,9 +1,0 @@
-config {
-  type: "assertion",
-  name: "assert_unique_not_null_order_id"
-}
--- This query should return ZERO rows. If it returns rows, the assertion fails.
-SELECT order_id
-FROM ${ref("stg_orders")}
-GROUP BY order_id
-HAVING COUNT(order_id) > 1 OR order_id IS NULL

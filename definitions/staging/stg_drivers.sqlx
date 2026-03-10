@@ -1,7 +1,8 @@
 config {
   type: "table",
   name: "stg_drivers",
-  schema: "green_logistics_staging"
+  schema: "green_logistics_staging",
+  description: "Cleaned drivers table. Trims whitespace from string dimensions."
 }
 
 SELECT

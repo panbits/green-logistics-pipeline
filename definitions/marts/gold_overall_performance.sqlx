@@ -6,7 +6,7 @@ config {
 }
 
 SELECT
-  -- 1. Order Details (From Staging)
+  -- 1. Order Details
   o.order_id,
   o.order_date,
   o.distance_km,
@@ -14,16 +14,17 @@ SELECT
   o.revenue_per_km,
   o.customer_note,
 
-  -- 2. Fleet Details (From Vehicles)
+  -- 2. Fleet Details
   v.vehicle_id,
   v.fuel_type,
   v.vehicle_age_years,
   v.capacity_kg,
   
-  -- 3. Sustainability & Ops Metrics (From Staging)
+  -- 3. Sustainability & Ops Metrics
   o.fuel_liters_cleaned,
   o.co2_emission_kg,
   o.is_fuel_anomaly,
+
   -- Advanced Anomaly Flag
   CASE 
     WHEN o.is_fuel_anomaly THEN 'High Fuel Consumption (Imputed)'
@@ -31,12 +32,12 @@ SELECT
     ELSE 'Normal'
   END AS anomaly_summary_flag,
 
-  -- 4. Driver Details (From Drivers)
+  -- 4. Driver Details
   d.driver_name,
   d.region,
   d.experience_level,
 
-  -- 5. AI Enrichment (From Int AI Table)
+  -- 5. AI Enrichment
   -- We use COALESCE to handle cases where there was no customer note to analyze
   COALESCE(ai.ai_sentiment_score, 0.0) AS ai_sentiment_score,
   COALESCE(ai.ai_is_sustainability_mention, FALSE) AS ai_is_sustainability_mention,

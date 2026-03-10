@@ -1,7 +1,8 @@
 config {
   type: "table",
   name: "stg_orders",
-  schema: "green_logistics_staging"
+  schema: "green_logistics_staging",
+  description: "Cleaned orders table. Filters out invalid negative distances."
 }
 
 SELECT 

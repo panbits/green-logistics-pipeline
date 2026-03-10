@@ -15,13 +15,13 @@ SELECT
   ROUND(SUM(revenue_eur), 2) AS total_revenue_eur,
   ROUND(SAFE_DIVIDE(SUM(revenue_eur), SUM(distance_km)), 2) AS revenue_per_km,
 
-  -- 3. Environmental Impact (The "Green" proof)
-  ROUND(SUM(co2_emission_kg), 2) AS total_co2_saved_kg, -- In Gold, Electric is 0, so this shows the gap.
+  -- 3. Environmental Impact
+  ROUND(SUM(co2_emission_kg), 2) AS total_co2_saved_kg,
 
-  -- 4. Customer Sentiment (The AI Value-Add)
+  -- 4. Customer Sentiment (Ignoring 0.0 baseline)
   ROUND(AVG(NULLIF(ai_sentiment_score, 0.0)), 2) AS avg_customer_sentiment,
   
-  -- 5. Brand Perception (Semantic AI)
+  -- 5. Brand Perception
   -- This proves if customers actually NOTICED the green transition (even indirectly)
   ROUND(
     100 * SAFE_DIVIDE(COUNTIF(ai_is_sustainability_mention = TRUE), COUNT(order_id)), 

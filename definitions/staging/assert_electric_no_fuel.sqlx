@@ -4,6 +4,6 @@ config {
   description: "Ensures Electric vehicles have 0 fuel after enrichment logic."
 }
 
-SELECT order_id
+SELECT order_id, fuel_liters_cleaned
 FROM ${ref("int_orders_enriched")} -- Check the output of your logic
 WHERE fuel_type = 'Electric' AND fuel_liters_cleaned > 0

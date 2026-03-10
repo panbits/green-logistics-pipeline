@@ -9,6 +9,7 @@ config {
 WITH ai_analysis AS (
   SELECT
     order_id,
+    -- Pass the prompt to Vertex AI and define the expected structured output
     AI.GENERATE(
       CONCAT(
         'Task: Analyze this logistics customer feedback: "', customer_note, '". ',
@@ -28,9 +29,8 @@ WITH ai_analysis AS (
 
 SELECT
   order_id,
-  -- Handle potential NULLs from the AI result to keep data clean
+  -- Defensive SQL: Ensure no nulls propagate to the BI layer from AI hallucinations
   COALESCE(ai_result.sentiment_score, 0.0) AS ai_sentiment_score,
   COALESCE(ai_result.is_sustainability_mention, FALSE) AS ai_is_sustainability_mention,
-  -- Ensure categories is never a null array
   IFNULL(ai_result.categories, ARRAY['Other']) AS ai_categories
 FROM ai_analysis

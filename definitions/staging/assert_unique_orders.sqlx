@@ -1,6 +1,7 @@
 config { 
     type: "assertion", 
-    name: "assert_unique_orders" 
+    name: "assert_unique_orders",
+    description: "Ensures order_id is a valid Primary Key (unique and not null)."
 }
 
 SELECT order_id, COUNT(*) as count
